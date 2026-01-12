@@ -1,0 +1,28 @@
+Converting GML script: C:\Users\Dylan\Desktop\Archie Fnaf-5\mvc\objects\oC_CamBar_On\Mouse_4.gml
+Converted builtin - line 3: view_xview[0] = 0 -> __view_set( e__VW.XView, 0, 0 )
+Converted builtin - line 4: view_yview[0] = 0 -> __view_set( e__VW.YView, 0, 0 )
+
+Converting GML script: C:\Users\Dylan\Desktop\Archie Fnaf-5\mvc\objects\oC_CamFlip_Up\Other_7.gml
+Converted builtin - line 2: view_xview[0] = 1280 -> __view_set( e__VW.XView, 0, 1280 )
+Converted builtin - line 3: view_yview[0] = 0 -> __view_set( e__VW.YView, 0, 0 )
+
+Game speed set to 30
+Added compatibility script 'action\action_change_object.gml'
+Added compatibility script 'action\action_create_object.gml'
+Added compatibility script 'action\action_if_dice.gml'
+Added compatibility script 'action\action_if_variable.gml'
+Added compatibility script 'action\action_kill_object.gml'
+Added compatibility script 'action\action_move.gml'
+Added compatibility script 'action\action_next_room.gml'
+Added compatibility script 'action\action_set_alarm.gml'
+Added compatibility script 'action\action_set_relative.gml'
+Added compatibility script 'action\action_sprite_set.gml'
+Added compatibility script 'instance\instance_create.gml'
+Added compatibility script 'object\object_get_depth.gml'
+Added compatibility script 'view\__view_set.gml'
+Added compatibility script 'view\__view_set_internal.gml'
+Added compatibility script 'action\__init_action.gml'
+Added compatibility script 'view\__init_view.gml'
+Added compatibility script '__init_global.gml'
+Added compatibility script 'view\__view_get.gml'
+Added compatibility script '__global_object_depths.gml'

@@ -1,0 +1,4 @@
+with (oG_Darkness2) {
+action_kill_object();
+}
+action_sprite_set(sG_LightButton_On, 0, 1);
