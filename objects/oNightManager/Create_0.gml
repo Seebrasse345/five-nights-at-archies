@@ -1,0 +1,87 @@
+/// @description Initialize Night Manager
+
+// Clear debug log at start
+clear_debug_log();
+debug_log("=== NIGHT MANAGER INITIALIZED ===");
+
+// ============================================
+// GAME STATE
+// ============================================
+global.game_state = GAME_STATE.PLAYING;
+global.current_night = 1; // Which night we're on (1-7)
+global.power_out_attack_delay = 0; // For power out sequence
+
+// ============================================
+// POWER SYSTEM
+// ============================================
+global.power = MAX_POWER;
+global.power_out = false;
+global.power_out_timer = 0;
+global.power_out_music_playing = false;
+
+// ============================================
+// TIME SYSTEM
+// ============================================
+global.current_hour = 12; // Start at 12 AM (displayed as 12, then 1, 2, 3, 4, 5, 6)
+global.time_elapsed = 0;  // Frames elapsed this night
+global.hour_display = "12 AM";
+
+// ============================================
+// CAMERA STATE
+// ============================================
+global.camera_up = false;      // Is camera panel open?
+global.current_camera = 0;     // Which camera is selected
+
+// ============================================
+// DOOR STATE
+// ============================================
+global.left_door_closed = false;
+global.right_door_closed = false;
+
+// ============================================
+// LIGHT STATE
+// ============================================
+global.left_light_on = false;
+global.right_light_on = false;
+
+// ============================================
+// ANIMATRONIC POSITIONS
+// ============================================
+// Each animatronic tracks their current location
+global.archie_position = CAM.CAM1_FRONT_DOOR;  // Archie starts at front door
+global.swifty_position = CAM.CAM5_COWLI_ROAD;  // Swifty starts at Cowli Road
+global.greeny_position = CAM.CAM8B_BACKROOMS;  // Greeny starts in Backrooms
+
+// AI levels for current night
+var night_data = global.night_settings[global.current_night - 1];
+global.archie_ai_level = night_data.archie_level;
+global.swifty_ai_level = night_data.swifty_level;
+global.greeny_ai_level = night_data.greeny_level;
+
+// Movement timers (countdown to next movement opportunity)
+global.archie_move_timer = MOVEMENT_CHECK_INTERVAL;
+global.swifty_move_timer = MOVEMENT_CHECK_INTERVAL + 30; // Offset to prevent sync
+global.greeny_move_timer = MOVEMENT_CHECK_INTERVAL + 60;
+
+// Door wait timers (how long animatronic waits at door before attacking)
+global.archie_door_timer = 0;
+global.swifty_door_timer = 0;
+global.greeny_door_timer = 0;
+
+// ============================================
+// ANIMATRONIC AT DOOR FLAGS
+// ============================================
+global.archie_at_left_door = false;
+global.swifty_at_right_door = false;
+global.greeny_at_left_door = false;
+
+// ============================================
+// JUMPSCARE STATE
+// ============================================
+global.jumpscare_animatronic = -1;
+global.jumpscare_timer = 0;
+
+// ============================================
+// DEBUG MODE
+// ============================================
+global.debug_mode = false;

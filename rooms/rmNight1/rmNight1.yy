@@ -6,6 +6,8 @@
   "inheritCreationOrder":false,
   "inheritLayers":false,
   "instanceCreationOrder":[
+    {"name":"inst_NIGHTMANAGER","path":"rooms/rmNight1/rmNight1.yy",},
+    {"name":"inst_PHONECALL","path":"rooms/rmNight1/rmNight1.yy",},
     {"name":"inst_D9B789A4","path":"rooms/rmNight1/rmNight1.yy",},
     {"name":"inst_50BAC63B","path":"rooms/rmNight1/rmNight1.yy",},
     {"name":"inst_EFEE69CB","path":"rooms/rmNight1/rmNight1.yy",},
@@ -34,14 +36,18 @@
     {"name":"inst_A9B07061","path":"rooms/rmNight1/rmNight1.yy",},
     {"name":"inst_95034EC1","path":"rooms/rmNight1/rmNight1.yy",},
     {"name":"inst_D0111D26","path":"rooms/rmNight1/rmNight1.yy",},
+    {"name":"inst_2000F87","path":"rooms/rmNight1/rmNight1.yy",},
   ],
   "isDnd":false,
   "layers":[
     {"$GMRInstanceLayer":"","%Name":"Compatibility_Instances_Depth_-1002","depth":-1002,"effectEnabled":true,"effectType":null,"gridX":32,"gridY":32,"hierarchyFrozen":false,"inheritLayerDepth":false,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"instances":[
-        {"$GMRInstance":"v1","%Name":"inst_A54948F7","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_A54948F7","objectId":{"name":"oC_CamBar_Off","path":"objects/oC_CamBar_Off/oC_CamBar_Off.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":224.0,"y":640.0,},
+        {"$GMRInstance":"v1","%Name":"inst_A54948F7","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_A54948F7","objectId":{"name":"oC_CamBar_Off","path":"objects/oC_CamBar_Off/oC_CamBar_Off.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":0.5733333,"x":224.0,"y":672.0,},
         {"$GMRInstance":"v1","%Name":"inst_FC13F0D3","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_FC13F0D3","objectId":{"name":"oC_CamBar_On","path":"objects/oC_CamBar_On/oC_CamBar_On.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":1504.0,"y":640.0,},
+        {"$GMRInstance":"v1","%Name":"inst_2000F87","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_2000F87","objectId":{"name":"oPhone","path":"objects/oPhone/oPhone.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":0.28,"scaleY":0.2,"x":736.0,"y":512.0,},
       ],"layers":[],"name":"Compatibility_Instances_Depth_-1002","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":true,"visible":true,},
     {"$GMRInstanceLayer":"","%Name":"Compatibility_Instances_Depth_-1000","depth":-1000,"effectEnabled":true,"effectType":null,"gridX":32,"gridY":32,"hierarchyFrozen":false,"inheritLayerDepth":false,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"instances":[
+        {"$GMRInstance":"v1","%Name":"inst_NIGHTMANAGER","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_NIGHTMANAGER","objectId":{"name":"oNightManager","path":"objects/oNightManager/oNightManager.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":0.0,"y":0.0,},
+        {"$GMRInstance":"v1","%Name":"inst_PHONECALL","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_PHONECALL","objectId":{"name":"oPhoneCall","path":"objects/oPhoneCall/oPhoneCall.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":0.0,"y":0.0,},
         {"$GMRInstance":"v1","%Name":"inst_D9B789A4","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_D9B789A4","objectId":{"name":"oFadeIn_Creator","path":"objects/oFadeIn_Creator/oFadeIn_Creator.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":0.0,"y":0.0,},
       ],"layers":[],"name":"Compatibility_Instances_Depth_-1000","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":true,"visible":true,},
     {"$GMRInstanceLayer":"","%Name":"Compatibility_Instances_Depth_-5","depth":-5,"effectEnabled":true,"effectType":null,"gridX":32,"gridY":32,"hierarchyFrozen":false,"inheritLayerDepth":false,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"instances":[
