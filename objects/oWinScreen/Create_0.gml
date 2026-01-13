@@ -16,5 +16,11 @@ chime_played = false;
 // Stop all sounds
 audio_stop_all();
 
+// Play victory sound (6 AM chime)
+if (audio_exists(snd_victory)) {
+    audio_play_sound(snd_victory, 10, false);
+    chime_played = true;
+}
+
 // Celebration timer for visual effects
 celebrate_timer = 0;

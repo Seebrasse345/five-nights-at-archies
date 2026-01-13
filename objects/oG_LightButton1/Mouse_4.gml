@@ -1,3 +1,8 @@
+// Can't use lights when power is out
+if (global.power_out) {
+    exit;
+}
+
 with (oG_Darkness1) {
 action_kill_object();
 }

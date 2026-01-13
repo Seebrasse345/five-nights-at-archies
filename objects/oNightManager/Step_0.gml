@@ -95,6 +95,45 @@ if (!global.power_out) {
         global.left_light_on = false;
         global.right_light_on = false;
         global.camera_up = false;
+
+        // Physically open the doors (change door objects to open state)
+        with (oG_Door_Closed1) { action_change_object(oG_Door_Opening1, 1); }
+        with (oG_Door_Closing1) { action_change_object(oG_Door_Opening1, 1); }
+        with (oG_Door_Closed2) { action_change_object(oG_Door_Opening2, 1); }
+        with (oG_Door_Closing2) { action_change_object(oG_Door_Opening2, 1); }
+
+        // Stop monitor loop sound if playing
+        if (global.monitor_loop_sound != -1 && audio_is_playing(global.monitor_loop_sound)) {
+            audio_stop_sound(global.monitor_loop_sound);
+            global.monitor_loop_sound = -1;
+        }
+    }
+}
+
+// ============================================
+// RANDOM CAMERA SOUNDS
+// ============================================
+// Only play random sounds when camera is up
+if (global.camera_up) {
+    // Decrement cooldown timer
+    if (global.random_look_timer > 0) {
+        global.random_look_timer--;
+    }
+
+    // Small chance to play a random look sound (0.01% per frame when cooldown is 0)
+    if (global.random_look_timer <= 0 && irandom(9999) == 0) {
+        // Randomly pick which sound to play
+        if (irandom(1) == 0) {
+            if (audio_exists(snd_random_look1)) {
+                audio_play_sound(snd_random_look1, 4, false);
+            }
+        } else {
+            if (audio_exists(snd_random_look2)) {
+                audio_play_sound(snd_random_look2, 4, false);
+            }
+        }
+        // Reset cooldown (5-10 seconds minimum between sounds)
+        global.random_look_timer = global.random_look_cooldown + irandom(300);
     }
 }
 
@@ -119,37 +158,47 @@ if (global.archie_ai_level > 0) {
     if (global.archie_position == CAM.LEFT_DOOR) {
         if (!global.archie_at_left_door) {
             debug_log("ARCHIE arrived at LEFT DOOR");
+            global.archie_door_wait = 0;
+            global.archie_max_wait = GAME_FPS * (10 + irandom(10)); // Set max wait once on arrival
+            debug_log("ARCHIE max wait set to " + string(global.archie_max_wait / GAME_FPS) + " seconds");
         }
         global.archie_at_left_door = true;
 
         // If door is open, start attack timer
         if (!global.left_door_closed) {
             global.archie_door_timer++;
+            global.archie_door_wait = 0;
             if (global.archie_door_timer == 1) {
                 debug_log("ARCHIE attack timer started (door open)");
             }
             if (global.archie_door_timer >= DOOR_WAIT_TIME) {
-                // ATTACK!
                 debug_log("ARCHIE ATTACK - door was open for " + string(DOOR_WAIT_TIME/GAME_FPS) + " seconds");
                 trigger_jumpscare(ANIMATRONIC.ARCHIE);
             }
         } else {
-            // Door is closed, reset timer and eventually retreat
+            // Door is closed, reset attack timer and wait for retreat
             if (global.archie_door_timer > 0) {
                 debug_log("ARCHIE attack timer reset (door closed)");
             }
             global.archie_door_timer = 0;
+            global.archie_door_wait++;
 
-            // Small chance to retreat if door stays closed
-            if (irandom(100) < 5) {
-                debug_log("ARCHIE retreated back to staircase");
+            // Retreat logic - chance increases over time, guaranteed after max wait
+            var wait_seconds = global.archie_door_wait / GAME_FPS;
+            var retreat_chance = min(5 + floor(wait_seconds * 2), 50);
+
+            if (global.archie_door_wait >= global.archie_max_wait || irandom(100) < retreat_chance) {
+                debug_log("ARCHIE retreated back to staircase (waited " + string(wait_seconds) + "s)");
                 global.archie_position = CAM.CAM4_STAIRCASE;
+                update_current_camera();
                 global.archie_at_left_door = false;
+                global.archie_door_wait = 0;
             }
         }
     } else {
         global.archie_at_left_door = false;
         global.archie_door_timer = 0;
+        global.archie_door_wait = 0;
     }
 }
 
@@ -172,11 +221,13 @@ if (global.swifty_ai_level > 0) {
     if (global.swifty_position == CAM.RIGHT_DOOR) {
         if (!global.swifty_at_right_door) {
             debug_log("SWIFTY arrived at RIGHT DOOR");
+            global.swifty_door_wait = 0;
         }
         global.swifty_at_right_door = true;
 
         if (!global.right_door_closed) {
             global.swifty_door_timer++;
+            global.swifty_door_wait = 0;
             if (global.swifty_door_timer == 1) {
                 debug_log("SWIFTY attack timer started (door open)");
             }
@@ -189,15 +240,25 @@ if (global.swifty_ai_level > 0) {
                 debug_log("SWIFTY attack timer reset (door closed)");
             }
             global.swifty_door_timer = 0;
-            if (irandom(100) < 5) {
-                debug_log("SWIFTY retreated back to vent");
+            global.swifty_door_wait++;
+
+            // Retreat logic - Swifty is faster/more impatient
+            var wait_seconds = global.swifty_door_wait / GAME_FPS;
+            var retreat_chance = min(8 + floor(wait_seconds * 3), 60); // Higher base, faster increase
+            var max_wait = GAME_FPS * (8 + irandom(8)); // 8-16 seconds max
+
+            if (global.swifty_door_wait >= max_wait || irandom(100) < retreat_chance) {
+                debug_log("SWIFTY retreated back to vent (waited " + string(wait_seconds) + "s)");
                 global.swifty_position = CAM.CAM8A_SWIFTY_VENT;
+                update_current_camera(); // Update camera to show new position
                 global.swifty_at_right_door = false;
+                global.swifty_door_wait = 0;
             }
         }
     } else {
         global.swifty_at_right_door = false;
         global.swifty_door_timer = 0;
+        global.swifty_door_wait = 0;
     }
 }
 
@@ -220,11 +281,13 @@ if (global.greeny_ai_level > 0) {
     if (global.greeny_position == CAM.LEFT_DOOR) {
         if (!global.greeny_at_left_door) {
             debug_log("GREENY arrived at LEFT DOOR");
+            global.greeny_door_wait = 0;
         }
         global.greeny_at_left_door = true;
 
         if (!global.left_door_closed) {
             global.greeny_door_timer++;
+            global.greeny_door_wait = 0;
             if (global.greeny_door_timer == 1) {
                 debug_log("GREENY attack timer started (door open)");
             }
@@ -237,15 +300,25 @@ if (global.greeny_ai_level > 0) {
                 debug_log("GREENY attack timer reset (door closed)");
             }
             global.greeny_door_timer = 0;
-            if (irandom(100) < 5) {
-                debug_log("GREENY retreated back to Dempseys");
+            global.greeny_door_wait++;
+
+            // Retreat logic - Greeny is slower/more patient
+            var wait_seconds = global.greeny_door_wait / GAME_FPS;
+            var retreat_chance = min(3 + floor(wait_seconds * 1.5), 40); // Lower base, slower increase
+            var max_wait = GAME_FPS * (12 + irandom(12)); // 12-24 seconds max
+
+            if (global.greeny_door_wait >= max_wait || irandom(100) < retreat_chance) {
+                debug_log("GREENY retreated back to Dempseys (waited " + string(wait_seconds) + "s)");
                 global.greeny_position = CAM.CAM3_DEMPSEYS;
+                update_current_camera(); // Update camera to show new position
                 global.greeny_at_left_door = false;
+                global.greeny_door_wait = 0;
             }
         }
     } else {
         global.greeny_at_left_door = false;
         global.greeny_door_timer = 0;
+        global.greeny_door_wait = 0;
     }
 }
 

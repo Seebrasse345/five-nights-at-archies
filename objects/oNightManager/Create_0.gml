@@ -68,6 +68,16 @@ global.archie_door_timer = 0;
 global.swifty_door_timer = 0;
 global.greeny_door_timer = 0;
 
+// Door retreat timers (how long animatronic has been waiting at closed door)
+global.archie_door_wait = 0;
+global.swifty_door_wait = 0;
+global.greeny_door_wait = 0;
+
+// Max wait times (set when animatronic arrives at door, stays constant)
+global.archie_max_wait = 0;
+global.swifty_max_wait = 0;
+global.greeny_max_wait = 0;
+
 // ============================================
 // ANIMATRONIC AT DOOR FLAGS
 // ============================================
@@ -85,3 +95,17 @@ global.jumpscare_timer = 0;
 // DEBUG MODE
 // ============================================
 global.debug_mode = false;
+
+// ============================================
+// AUDIO SYSTEM
+// ============================================
+global.monitor_loop_sound = -1;  // Track monitor loop sound for stopping
+global.random_look_timer = 0;    // Timer for random look sounds
+global.random_look_cooldown = 600; // Minimum frames between random sounds (10 sec)
+
+// ============================================
+// CAMERA SWIVEL STATE
+// ============================================
+global.cam_swivel_offset = 0;    // Current horizontal offset (-MAX to +MAX)
+global.cam_swivel_timer = 0;     // Timer for sine wave motion
+global.cam_zoom_factor = 1.0;    // Current zoom level (0.98 to 1.02)

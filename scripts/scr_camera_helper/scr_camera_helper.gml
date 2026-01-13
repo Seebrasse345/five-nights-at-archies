@@ -105,6 +105,9 @@ function get_camera_sprite(camera_id) {
 function switch_camera(camera_id) {
     global.current_camera = camera_id;
 
+    // Reset swivel effect for new camera (starts from center)
+    reset_camera_swivel();
+
     // Get the correct sprite based on animatronic positions
     var cam_sprite = get_camera_sprite(camera_id);
 
@@ -113,6 +116,20 @@ function switch_camera(camera_id) {
         sprite_index = cam_sprite;
         image_index = 0;
         image_speed = 1;
+        // Reset position to base for new swivel cycle
+        x = base_x;
+        y = base_y;
+    }
+
+    // Reset static overlay position
+    with (oC_CamStatic) {
+        x = base_x;
+        y = base_y;
+    }
+
+    // Play camera switch sound (static/click)
+    if (audio_exists(snd_camera_switch)) {
+        audio_play_sound(snd_camera_switch, 3, false);
     }
 
     // Create camera flash effect

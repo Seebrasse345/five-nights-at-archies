@@ -104,14 +104,30 @@ global.greeny_path = [
 #macro MOVEMENT_CHECK_INTERVAL (GAME_FPS * 5) // Check movement every 5 seconds
 
 // ============================================
-// POWER CONSTANTS
+// POWER CONSTANTS (based on FNAF 1 drain rates)
 // ============================================
+// FNAF drain rates per hour: 1 bar=12%, 2 bars=20%, 3 bars=29%, 4 bars=38%
+// With 60fps and 60-second hours (3600 frames/hour):
 #macro MAX_POWER 100
-#macro BASE_POWER_DRAIN 0.01            // Per frame base drain
-#macro CAMERA_POWER_DRAIN 0.02          // Additional drain when using cameras
-#macro DOOR_POWER_DRAIN 0.03            // Per door that's closed
-#macro LIGHT_POWER_DRAIN 0.02           // Per light that's on
+#macro BASE_POWER_DRAIN 0.0033          // ~12% per hour (1 bar) - idle drain
+#macro CAMERA_POWER_DRAIN 0.0022        // +8% per hour when camera is up
+#macro DOOR_POWER_DRAIN 0.0025          // +9% per hour per closed door
+#macro LIGHT_POWER_DRAIN 0.0015         // +5% per hour per light on
 #macro DOOR_WAIT_TIME (GAME_FPS * 5)    // 5 seconds at door before attack
+// Power drain examples:
+// - Nothing active: 12%/hr -> survive with ~28% left
+// - Camera only: 20%/hr -> runs out around 5am
+// - Both doors: 30%/hr -> runs out around 3:20am
+// - Both doors + camera: 38%/hr -> runs out before 3am
+
+// ============================================
+// CAMERA SWIVEL EFFECT CONSTANTS
+// ============================================
+#macro CAM_SWIVEL_MAX_OFFSET 15       // Max pixels to pan left/right (reduced to prevent edge visibility)
+#macro CAM_SWIVEL_SPEED 0.015         // Swivel speed (slightly slower for smoother feel)
+#macro CAM_ZOOM_MIN 1.02              // Minimum zoom scale (always slightly zoomed in for buffer)
+#macro CAM_ZOOM_MAX 1.04              // Maximum zoom scale (4% zoom in max)
+#macro PARALLAX_STATIC_FACTOR 0.3     // Static overlay moves slower than background
 
 // ============================================
 // DEBUG LOGGING SYSTEM
@@ -211,6 +227,11 @@ function move_animatronic(anim_id) {
             return;
     }
 
+    // Don't move if already at door - retreat/attack logic handles that
+    if (current_pos == CAM.LEFT_DOOR || current_pos == CAM.RIGHT_DOOR) {
+        return;
+    }
+
     // Find current position in path
     var idx = -1;
     for (var i = 0; i < array_length(path_array); i++) {
@@ -239,6 +260,9 @@ function move_animatronic(anim_id) {
         }
 
         debug_log(anim_name + " MOVED: " + old_pos_name + " -> " + new_pos_name);
+
+        // Update camera display if camera is up (so player sees animatronic in new position)
+        update_current_camera();
 
         // Check if animatronic reached the door
         if (new_pos == CAM.LEFT_DOOR || new_pos == CAM.RIGHT_DOOR) {
