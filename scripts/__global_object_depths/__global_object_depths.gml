@@ -66,6 +66,8 @@ function __global_object_depths() {
 	global.__objectDepths[58] = -5; // oC_Cam9_Button_No
 	global.__objectDepths[59] = -5; // oC_Cam10_Button_No
 	global.__objectDepths[60] = -1; // oArchieDoor
+	global.__objectDepths[61] = -1; // oSwiftyDoor
+	global.__objectDepths[62] = -1; // oGreenyDoor
 
 
 	global.__objectNames[0] = "oFadeIn_Creator";
@@ -129,6 +131,8 @@ function __global_object_depths() {
 	global.__objectNames[58] = "oC_Cam9_Button_No";
 	global.__objectNames[59] = "oC_Cam10_Button_No";
 	global.__objectNames[60] = "oArchieDoor";
+	global.__objectNames[61] = "oSwiftyDoor";
+	global.__objectNames[62] = "oGreenyDoor";
 
 
 	// create another array that has the correct entries

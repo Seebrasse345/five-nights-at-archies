@@ -28,3 +28,6 @@ with (oC_CamStatic) {
     y = base_y;
 }
 
+// Resume office ambience when back in the room
+start_office_ambience();
+

@@ -143,6 +143,8 @@ function update_current_camera() {
         var cam_sprite = get_camera_sprite(global.current_camera);
         with (oC_CamScreen) {
             sprite_index = cam_sprite;
+            image_index = 0;
+            image_speed = 1;
         }
     }
 }

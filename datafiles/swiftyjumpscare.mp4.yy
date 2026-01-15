@@ -1,0 +1,9 @@
+{
+  "$GMIncludedFile":"",
+  "%Name":"swiftyjumpscare.mp4",
+  "CopyToMask":-1,
+  "filePath":"datafiles",
+  "name":"swiftyjumpscare.mp4",
+  "resourceType":"GMIncludedFile",
+  "resourceVersion":"2.0",
+}

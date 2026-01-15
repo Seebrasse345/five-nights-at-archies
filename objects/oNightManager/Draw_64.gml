@@ -66,6 +66,8 @@ if (global.debug_mode) {
 
     draw_text(32, debug_y, "DEBUG MODE (D to toggle)");
     debug_y += 20;
+    draw_text(32, debug_y, "J: Jumpscare  K: Archie Door  S: Swifty Door  G: Greeny Door  L: Log  P: Power");
+    debug_y += 20;
     draw_text(32, debug_y, "Archie: Pos=" + string(global.archie_position) + " AI=" + string(global.archie_ai_level));
     debug_y += 16;
     draw_text(32, debug_y, "Swifty: Pos=" + string(global.swifty_position) + " AI=" + string(global.swifty_ai_level));

@@ -1,4 +1,8 @@
 /// @description Show only if Archie is at the door
 
-// Only visible if Archie is actually at the left door
-visible = (global.archie_position == CAM.LEFT_DOOR);
+if (global.archie_position == CAM.LEFT_DOOR) {
+    sprite_index = sR_ArchieDoor;
+    visible = true;
+} else {
+    visible = false;
+}

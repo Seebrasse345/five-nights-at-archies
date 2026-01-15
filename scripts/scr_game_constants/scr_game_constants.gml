@@ -44,19 +44,20 @@ enum GAME_STATE {
 // NIGHT SETTINGS (difficulty per night)
 // ============================================
 // AI levels range from 0-20 (0 = inactive, 20 = max aggression)
+// Hourly increases are applied in-game (2AM: Archie +1, 3AM/4AM: all +1).
 global.night_settings = [
-    // Night 1: Easy intro
-    { archie_level: 2, swifty_level: 0, greeny_level: 0 },
-    // Night 2: Archie more active, Swifty wakes up
-    { archie_level: 4, swifty_level: 2, greeny_level: 0 },
+    // Night 1: FNAF 1-style calm start
+    { archie_level: 3, swifty_level: 3, greeny_level: 3 },
+    // Night 2: Early activity
+    { archie_level: 4, swifty_level: 4, greeny_level: 4 },
     // Night 3: All active
-    { archie_level: 6, swifty_level: 4, greeny_level: 2 },
+    { archie_level: 5, swifty_level: 5, greeny_level: 5 },
     // Night 4: Getting harder
-    { archie_level: 8, swifty_level: 6, greeny_level: 4 },
+    { archie_level: 7, swifty_level: 8, greeny_level: 8 },
     // Night 5: Full difficulty
-    { archie_level: 12, swifty_level: 10, greeny_level: 8 },
+    { archie_level: 8, swifty_level: 9, greeny_level: 10 },
     // Night 6: Nightmare mode
-    { archie_level: 16, swifty_level: 14, greeny_level: 12 },
+    { archie_level: 13, swifty_level: 13, greeny_level: 15 },
     // Night 7: Custom night (set by player)
     { archie_level: 20, swifty_level: 20, greeny_level: 20 }
 ];
@@ -101,7 +102,23 @@ global.greeny_path = [
 #macro GAME_FPS 60
 #macro NIGHT_DURATION_SECONDS 360       // 6 minutes = 1 night (each hour = 60 seconds)
 #macro HOUR_DURATION_FRAMES (GAME_FPS * 60) // 60 seconds per hour
-#macro MOVEMENT_CHECK_INTERVAL (GAME_FPS * 5) // Check movement every 5 seconds
+#macro ARCHIE_MOVE_INTERVAL (GAME_FPS * 5) // Standard movement pace
+#macro SWIFTY_MOVE_INTERVAL (GAME_FPS * 4) // Faster mover
+#macro GREENY_MOVE_INTERVAL (GAME_FPS * 6) // Slower mover
+
+// Retreat cooldowns (delay before they can advance again)
+#macro ARCHIE_RETREAT_COOLDOWN_MIN (GAME_FPS * 6)
+#macro ARCHIE_RETREAT_COOLDOWN_MAX (GAME_FPS * 12)
+#macro SWIFTY_RETREAT_COOLDOWN_MIN (GAME_FPS * 4)
+#macro SWIFTY_RETREAT_COOLDOWN_MAX (GAME_FPS * 8)
+#macro GREENY_RETREAT_COOLDOWN_MIN (GAME_FPS * 8)
+#macro GREENY_RETREAT_COOLDOWN_MAX (GAME_FPS * 14)
+
+// ============================================
+// AI CHANCE CONSTANTS
+// ============================================
+#macro AI_MAX_LEVEL 20
+#macro AI_MOVE_CHANCE_PER_LEVEL 5 // 5% per AI level, matches FNAF 1 style
 
 // ============================================
 // POWER CONSTANTS (based on FNAF 1 drain rates)
@@ -199,9 +216,189 @@ function get_position_name(pos) {
     }
 }
 
+/// @function position_allows_multi(pos)
+/// @description Returns true if multiple animatronics can share a position (combined sprite exists)
+function position_allows_multi(pos) {
+    switch (pos) {
+        case CAM.CAM2_BENJAMIN:
+        case CAM.CAM3_DEMPSEYS:
+            return true;
+    }
+    return false;
+}
+
+/// @function get_other_animatronic_at_position(pos, anim_id)
+/// @description Returns another animatronic at a position, or -1 if none
+function get_other_animatronic_at_position(pos, anim_id) {
+    if (anim_id != ANIMATRONIC.ARCHIE && global.archie_position == pos) {
+        return ANIMATRONIC.ARCHIE;
+    }
+    if (anim_id != ANIMATRONIC.SWIFTY && global.swifty_position == pos) {
+        return ANIMATRONIC.SWIFTY;
+    }
+    if (anim_id != ANIMATRONIC.GREENY && global.greeny_position == pos) {
+        return ANIMATRONIC.GREENY;
+    }
+    return -1;
+}
+
+/// @function get_animatronic_path(anim_id)
+/// @description Returns the movement path for the animatronic
+function get_animatronic_path(anim_id) {
+    switch (anim_id) {
+        case ANIMATRONIC.ARCHIE:
+            return global.archie_path;
+        case ANIMATRONIC.SWIFTY:
+            return global.swifty_path;
+        case ANIMATRONIC.GREENY:
+            return global.greeny_path;
+    }
+    return [];
+}
+
+/// @function get_animatronic_door(anim_id)
+/// @description Returns the door position for the animatronic
+function get_animatronic_door(anim_id) {
+    return (anim_id == ANIMATRONIC.SWIFTY) ? CAM.RIGHT_DOOR : CAM.LEFT_DOOR;
+}
+
+/// @function pick_retreat_position(anim_id)
+/// @description Picks a random previous location on the animatronic path
+function pick_retreat_position(anim_id) {
+    var path_array = get_animatronic_path(anim_id);
+    var path_len = array_length(path_array);
+    if (path_len <= 0) {
+        return -1;
+    }
+
+    var door_pos = get_animatronic_door(anim_id);
+    var door_idx = -1;
+    for (var i = 0; i < path_len; i++) {
+        if (path_array[i] == door_pos) {
+            door_idx = i;
+            break;
+        }
+    }
+
+    if (door_idx <= 0) {
+        return path_array[0];
+    }
+
+    var candidates = [];
+    for (var j = 0; j < door_idx; j++) {
+        var pos = path_array[j];
+        var other_anim = get_other_animatronic_at_position(pos, anim_id);
+        if (other_anim == -1 || position_allows_multi(pos)) {
+            array_push(candidates, pos);
+        }
+    }
+
+    if (array_length(candidates) <= 0) {
+        return path_array[door_idx - 1];
+    }
+
+    return candidates[irandom(array_length(candidates) - 1)];
+}
+
+/// @function enforce_left_door_exclusive(preferred_anim)
+/// @description Ensures only one animatronic occupies the left door
+function enforce_left_door_exclusive(preferred_anim) {
+    if (argument_count < 1) {
+        preferred_anim = -1;
+    }
+    if (global.archie_position != CAM.LEFT_DOOR || global.greeny_position != CAM.LEFT_DOOR) {
+        return;
+    }
+
+    var keep_archie = false;
+    var keep_greeny = false;
+
+    if (preferred_anim == ANIMATRONIC.ARCHIE) {
+        keep_archie = true;
+    } else if (preferred_anim == ANIMATRONIC.GREENY) {
+        keep_greeny = true;
+    } else {
+        keep_archie = global.archie_at_left_door && !global.greeny_at_left_door;
+        keep_greeny = global.greeny_at_left_door && !global.archie_at_left_door;
+        if (!keep_archie && !keep_greeny) {
+            keep_archie = true;
+        }
+    }
+
+    if (keep_archie) {
+        var greeny_retreat = pick_retreat_position(ANIMATRONIC.GREENY);
+        if (greeny_retreat == -1) {
+            greeny_retreat = CAM.CAM3_DEMPSEYS;
+        }
+        debug_log("Left door conflict: GREENY pushed back to " + get_position_name(greeny_retreat));
+        global.greeny_position = greeny_retreat;
+        global.greeny_at_left_door = false;
+        global.greeny_door_timer = 0;
+        global.greeny_door_wait = 0;
+        global.greeny_max_wait = 0;
+        global.greeny_retreat_cooldown = irandom_range(GREENY_RETREAT_COOLDOWN_MIN, GREENY_RETREAT_COOLDOWN_MAX);
+        global.greeny_move_timer = GREENY_MOVE_INTERVAL + irandom(GAME_FPS * 2);
+    } else {
+        var archie_retreat = pick_retreat_position(ANIMATRONIC.ARCHIE);
+        if (archie_retreat == -1) {
+            archie_retreat = CAM.CAM4_STAIRCASE;
+        }
+        debug_log("Left door conflict: ARCHIE pushed back to " + get_position_name(archie_retreat));
+        global.archie_position = archie_retreat;
+        global.archie_at_left_door = false;
+        global.archie_door_timer = 0;
+        global.archie_door_wait = 0;
+        global.archie_max_wait = 0;
+        global.archie_retreat_cooldown = irandom_range(ARCHIE_RETREAT_COOLDOWN_MIN, ARCHIE_RETREAT_COOLDOWN_MAX);
+        global.archie_move_timer = ARCHIE_MOVE_INTERVAL + irandom(GAME_FPS * 2);
+    }
+
+    update_current_camera();
+}
+
 // ============================================
 // GAME FUNCTIONS
 // ============================================
+
+/// @function clamp_ai_level(level)
+/// @description Clamps an AI level to the supported range
+function clamp_ai_level(level) {
+    return clamp(level, 0, AI_MAX_LEVEL);
+}
+
+/// @function roll_ai_move(ai_level)
+/// @description Returns true if an animatronic should move this opportunity
+function roll_ai_move(ai_level) {
+    var level = clamp_ai_level(ai_level);
+    return irandom(99) < level * AI_MOVE_CHANCE_PER_LEVEL;
+}
+
+/// @function apply_hourly_ai_increase(hour)
+/// @description Applies FNAF-style AI increases at specific hours
+function apply_hourly_ai_increase(hour) {
+    var archie_inc = 0;
+    var swifty_inc = 0;
+    var greeny_inc = 0;
+
+    if (hour == 2) {
+        archie_inc = 1;
+    }
+    if (hour == 3 || hour == 4) {
+        archie_inc += 1;
+        swifty_inc += 1;
+        greeny_inc += 1;
+    }
+
+    if (archie_inc + swifty_inc + greeny_inc <= 0) {
+        return;
+    }
+
+    global.archie_ai_level = clamp_ai_level(global.archie_ai_level + archie_inc);
+    global.swifty_ai_level = clamp_ai_level(global.swifty_ai_level + swifty_inc);
+    global.greeny_ai_level = clamp_ai_level(global.greeny_ai_level + greeny_inc);
+
+    debug_log("AI increased @ " + string(hour) + "AM: Archie+" + string(archie_inc) + " Swifty+" + string(swifty_inc) + " Greeny+" + string(greeny_inc));
+}
 
 /// @function move_animatronic(animatronic_id)
 /// @description Moves an animatronic to the next position in their path
@@ -246,6 +443,12 @@ function move_animatronic(anim_id) {
         var new_pos = path_array[idx + 1];
         var old_pos_name = get_position_name(current_pos);
         var new_pos_name = get_position_name(new_pos);
+
+        var other_anim = get_other_animatronic_at_position(new_pos, anim_id);
+        if (other_anim != -1 && !position_allows_multi(new_pos)) {
+            debug_log(anim_name + " blocked: " + new_pos_name + " occupied by " + get_animatronic_name(other_anim));
+            return;
+        }
 
         switch (anim_id) {
             case ANIMATRONIC.ARCHIE:
@@ -298,6 +501,36 @@ function trigger_jumpscare(anim_id) {
     }
 }
 
+/// @function start_office_ambience()
+/// @description Starts or resumes the office ambience sound
+function start_office_ambience() {
+    if (!audio_exists(snd_office_ambience)) {
+        return;
+    }
+
+    if (global.office_ambience_handle != -1 && audio_is_playing(global.office_ambience_handle)) {
+        return;
+    }
+
+    global.office_ambience_handle = audio_play_sound(snd_office_ambience, 1, true);
+    if (global.office_ambience_handle != -1 && global.office_ambience_position > 0) {
+        audio_sound_set_track_position(global.office_ambience_handle, global.office_ambience_position);
+    }
+}
+
+/// @function stop_office_ambience()
+/// @description Stops the office ambience and remembers its track position
+function stop_office_ambience() {
+    if (global.office_ambience_handle != -1 && audio_is_playing(global.office_ambience_handle)) {
+        var pos = audio_sound_get_track_position(global.office_ambience_handle);
+        if (pos >= 0) {
+            global.office_ambience_position = pos;
+        }
+        audio_stop_sound(global.office_ambience_handle);
+    }
+    global.office_ambience_handle = -1;
+}
+
 /// @function handle_power_out()
 /// @description Handles the power out sequence
 function handle_power_out() {
@@ -311,7 +544,16 @@ function handle_power_out() {
 
     if (global.power_out_timer >= global.power_out_attack_delay) {
         debug_log("Power out attack triggered!");
-        // Archie comes from the left door
+        // Archie comes from the left door (force exclusivity)
+        if (global.greeny_position == CAM.LEFT_DOOR) {
+            global.greeny_position = CAM.CAM3_DEMPSEYS;
+            global.greeny_at_left_door = false;
+            global.greeny_door_timer = 0;
+            global.greeny_door_wait = 0;
+            global.greeny_max_wait = 0;
+            global.greeny_retreat_cooldown = irandom_range(GREENY_RETREAT_COOLDOWN_MIN, GREENY_RETREAT_COOLDOWN_MAX);
+            global.greeny_move_timer = GREENY_MOVE_INTERVAL + irandom(GAME_FPS * 2);
+        }
         global.archie_position = CAM.LEFT_DOOR;
         trigger_jumpscare(ANIMATRONIC.ARCHIE);
     }

@@ -46,6 +46,7 @@ if (global.current_hour == 12 && hours_passed == 0) {
 // Log hour changes
 if (prev_hour != global.hour_display) {
     debug_log("Hour changed: " + global.hour_display);
+    apply_hourly_ai_increase(global.current_hour);
 }
 
 // ============================================
@@ -107,6 +108,9 @@ if (!global.power_out) {
             audio_stop_sound(global.monitor_loop_sound);
             global.monitor_loop_sound = -1;
         }
+
+        // Skip further AI processing this frame after power out
+        exit;
     }
 }
 
@@ -137,20 +141,25 @@ if (global.camera_up) {
     }
 }
 
+// Ensure only one animatronic occupies the left door
+enforce_left_door_exclusive();
+
 // ============================================
 // ANIMATRONIC AI - ARCHIE
 // ============================================
 if (global.archie_ai_level > 0) {
-    global.archie_move_timer--;
+    if (global.archie_retreat_cooldown > 0) {
+        global.archie_retreat_cooldown--;
+    } else {
+        global.archie_move_timer--;
 
-    if (global.archie_move_timer <= 0) {
-        global.archie_move_timer = MOVEMENT_CHECK_INTERVAL;
+        if (global.archie_move_timer <= 0) {
+            global.archie_move_timer = ARCHIE_MOVE_INTERVAL;
 
-        // Movement opportunity - roll against AI level
-        var move_chance = irandom(20);
-        if (move_chance < global.archie_ai_level) {
-            // Archie tries to move
-            move_animatronic(ANIMATRONIC.ARCHIE);
+            // Movement opportunity - 5% per AI level
+            if (roll_ai_move(global.archie_ai_level)) {
+                move_animatronic(ANIMATRONIC.ARCHIE);
+            }
         }
     }
 
@@ -186,19 +195,28 @@ if (global.archie_ai_level > 0) {
             // Retreat logic - chance increases over time, guaranteed after max wait
             var wait_seconds = global.archie_door_wait / GAME_FPS;
             var retreat_chance = min(5 + floor(wait_seconds * 2), 50);
+            var can_roll_retreat = (global.archie_door_wait >= GAME_FPS * 2) && (global.archie_door_wait mod GAME_FPS == 0);
 
-            if (global.archie_door_wait >= global.archie_max_wait || irandom(100) < retreat_chance) {
-                debug_log("ARCHIE retreated back to staircase (waited " + string(wait_seconds) + "s)");
-                global.archie_position = CAM.CAM4_STAIRCASE;
+            if (global.archie_door_wait >= global.archie_max_wait || (can_roll_retreat && irandom(100) < retreat_chance)) {
+                var archie_retreat = pick_retreat_position(ANIMATRONIC.ARCHIE);
+                if (archie_retreat == -1) {
+                    archie_retreat = CAM.CAM4_STAIRCASE;
+                }
+                debug_log("ARCHIE retreated back to " + get_position_name(archie_retreat) + " (waited " + string(wait_seconds) + "s)");
+                global.archie_position = archie_retreat;
+                global.archie_retreat_cooldown = irandom_range(ARCHIE_RETREAT_COOLDOWN_MIN, ARCHIE_RETREAT_COOLDOWN_MAX);
+                global.archie_move_timer = ARCHIE_MOVE_INTERVAL + irandom(GAME_FPS * 2);
                 update_current_camera();
                 global.archie_at_left_door = false;
                 global.archie_door_wait = 0;
+                global.archie_max_wait = 0;
             }
         }
     } else {
         global.archie_at_left_door = false;
         global.archie_door_timer = 0;
         global.archie_door_wait = 0;
+        global.archie_max_wait = 0;
     }
 }
 
@@ -206,14 +224,29 @@ if (global.archie_ai_level > 0) {
 // ANIMATRONIC AI - SWIFTY
 // ============================================
 if (global.swifty_ai_level > 0) {
-    global.swifty_move_timer--;
+    if (global.swifty_retreat_cooldown > 0) {
+        global.swifty_retreat_cooldown--;
+    } else {
+        // Swifty slows when the camera is up, and fully stalls if you're watching his vent.
+        var swifty_watched = global.camera_up && (global.current_camera == CAM.CAM8A_SWIFTY_VENT);
+        var swifty_timer_tick = 1;
 
-    if (global.swifty_move_timer <= 0) {
-        global.swifty_move_timer = MOVEMENT_CHECK_INTERVAL;
+        if (global.camera_up) {
+            swifty_timer_tick = 0.5;
+        }
+        if (swifty_watched) {
+            swifty_timer_tick = 0;
+        }
 
-        var move_chance = irandom(20);
-        if (move_chance < global.swifty_ai_level) {
-            move_animatronic(ANIMATRONIC.SWIFTY);
+        if (swifty_timer_tick > 0) {
+            global.swifty_move_timer -= swifty_timer_tick;
+        }
+
+        if (global.swifty_move_timer <= 0) {
+            global.swifty_move_timer = SWIFTY_MOVE_INTERVAL;
+            if (!swifty_watched && roll_ai_move(global.swifty_ai_level)) {
+                move_animatronic(ANIMATRONIC.SWIFTY);
+            }
         }
     }
 
@@ -222,6 +255,7 @@ if (global.swifty_ai_level > 0) {
         if (!global.swifty_at_right_door) {
             debug_log("SWIFTY arrived at RIGHT DOOR");
             global.swifty_door_wait = 0;
+            global.swifty_max_wait = GAME_FPS * (8 + irandom(8)); // Set max wait once on arrival
         }
         global.swifty_at_right_door = true;
 
@@ -245,20 +279,28 @@ if (global.swifty_ai_level > 0) {
             // Retreat logic - Swifty is faster/more impatient
             var wait_seconds = global.swifty_door_wait / GAME_FPS;
             var retreat_chance = min(8 + floor(wait_seconds * 3), 60); // Higher base, faster increase
-            var max_wait = GAME_FPS * (8 + irandom(8)); // 8-16 seconds max
+            var can_roll_retreat = (global.swifty_door_wait >= GAME_FPS * 2) && (global.swifty_door_wait mod GAME_FPS == 0);
 
-            if (global.swifty_door_wait >= max_wait || irandom(100) < retreat_chance) {
-                debug_log("SWIFTY retreated back to vent (waited " + string(wait_seconds) + "s)");
-                global.swifty_position = CAM.CAM8A_SWIFTY_VENT;
+            if (global.swifty_door_wait >= global.swifty_max_wait || (can_roll_retreat && irandom(100) < retreat_chance)) {
+                var swifty_retreat = pick_retreat_position(ANIMATRONIC.SWIFTY);
+                if (swifty_retreat == -1) {
+                    swifty_retreat = CAM.CAM8A_SWIFTY_VENT;
+                }
+                debug_log("SWIFTY retreated back to " + get_position_name(swifty_retreat) + " (waited " + string(wait_seconds) + "s)");
+                global.swifty_position = swifty_retreat;
+                global.swifty_retreat_cooldown = irandom_range(SWIFTY_RETREAT_COOLDOWN_MIN, SWIFTY_RETREAT_COOLDOWN_MAX);
+                global.swifty_move_timer = SWIFTY_MOVE_INTERVAL + irandom(GAME_FPS * 2);
                 update_current_camera(); // Update camera to show new position
                 global.swifty_at_right_door = false;
                 global.swifty_door_wait = 0;
+                global.swifty_max_wait = 0;
             }
         }
     } else {
         global.swifty_at_right_door = false;
         global.swifty_door_timer = 0;
         global.swifty_door_wait = 0;
+        global.swifty_max_wait = 0;
     }
 }
 
@@ -266,14 +308,21 @@ if (global.swifty_ai_level > 0) {
 // ANIMATRONIC AI - GREENY
 // ============================================
 if (global.greeny_ai_level > 0) {
-    global.greeny_move_timer--;
+    if (global.greeny_retreat_cooldown > 0) {
+        global.greeny_retreat_cooldown--;
+    } else {
+        global.greeny_move_timer--;
 
-    if (global.greeny_move_timer <= 0) {
-        global.greeny_move_timer = MOVEMENT_CHECK_INTERVAL;
+        if (global.greeny_move_timer <= 0) {
+            global.greeny_move_timer = GREENY_MOVE_INTERVAL;
 
-        var move_chance = irandom(20);
-        if (move_chance < global.greeny_ai_level) {
-            move_animatronic(ANIMATRONIC.GREENY);
+            if (roll_ai_move(global.greeny_ai_level)) {
+                // Greeny lingers at Dempseys more often
+                var linger = (global.greeny_position == CAM.CAM3_DEMPSEYS) && (irandom(1) == 0);
+                if (!linger) {
+                    move_animatronic(ANIMATRONIC.GREENY);
+                }
+            }
         }
     }
 
@@ -282,6 +331,7 @@ if (global.greeny_ai_level > 0) {
         if (!global.greeny_at_left_door) {
             debug_log("GREENY arrived at LEFT DOOR");
             global.greeny_door_wait = 0;
+            global.greeny_max_wait = GAME_FPS * (12 + irandom(12)); // Set max wait once on arrival
         }
         global.greeny_at_left_door = true;
 
@@ -305,20 +355,28 @@ if (global.greeny_ai_level > 0) {
             // Retreat logic - Greeny is slower/more patient
             var wait_seconds = global.greeny_door_wait / GAME_FPS;
             var retreat_chance = min(3 + floor(wait_seconds * 1.5), 40); // Lower base, slower increase
-            var max_wait = GAME_FPS * (12 + irandom(12)); // 12-24 seconds max
+            var can_roll_retreat = (global.greeny_door_wait >= GAME_FPS * 2) && (global.greeny_door_wait mod GAME_FPS == 0);
 
-            if (global.greeny_door_wait >= max_wait || irandom(100) < retreat_chance) {
-                debug_log("GREENY retreated back to Dempseys (waited " + string(wait_seconds) + "s)");
-                global.greeny_position = CAM.CAM3_DEMPSEYS;
+            if (global.greeny_door_wait >= global.greeny_max_wait || (can_roll_retreat && irandom(100) < retreat_chance)) {
+                var greeny_retreat = pick_retreat_position(ANIMATRONIC.GREENY);
+                if (greeny_retreat == -1) {
+                    greeny_retreat = CAM.CAM3_DEMPSEYS;
+                }
+                debug_log("GREENY retreated back to " + get_position_name(greeny_retreat) + " (waited " + string(wait_seconds) + "s)");
+                global.greeny_position = greeny_retreat;
+                global.greeny_retreat_cooldown = irandom_range(GREENY_RETREAT_COOLDOWN_MIN, GREENY_RETREAT_COOLDOWN_MAX);
+                global.greeny_move_timer = GREENY_MOVE_INTERVAL + irandom(GAME_FPS * 2);
                 update_current_camera(); // Update camera to show new position
                 global.greeny_at_left_door = false;
                 global.greeny_door_wait = 0;
+                global.greeny_max_wait = 0;
             }
         }
     } else {
         global.greeny_at_left_door = false;
         global.greeny_door_timer = 0;
         global.greeny_door_wait = 0;
+        global.greeny_max_wait = 0;
     }
 }
 
@@ -341,6 +399,32 @@ if (global.debug_mode && keyboard_check_pressed(ord("J"))) {
 if (global.debug_mode && keyboard_check_pressed(ord("K"))) {
     debug_log("DEBUG: Moving Archie to left door");
     global.archie_position = CAM.LEFT_DOOR;
+    global.archie_at_left_door = false;
+    global.archie_door_timer = 0;
+    global.archie_door_wait = 0;
+    global.archie_max_wait = 0;
+    enforce_left_door_exclusive(ANIMATRONIC.ARCHIE);
+}
+
+// S - Move Swifty to right door (debug only)
+if (global.debug_mode && keyboard_check_pressed(ord("S"))) {
+    debug_log("DEBUG: Moving Swifty to right door");
+    global.swifty_position = CAM.RIGHT_DOOR;
+    global.swifty_at_right_door = false;
+    global.swifty_door_timer = 0;
+    global.swifty_door_wait = 0;
+    global.swifty_max_wait = 0;
+}
+
+// G - Move Greeny to left door (debug only)
+if (global.debug_mode && keyboard_check_pressed(ord("G"))) {
+    debug_log("DEBUG: Moving Greeny to left door");
+    global.greeny_position = CAM.LEFT_DOOR;
+    global.greeny_at_left_door = false;
+    global.greeny_door_timer = 0;
+    global.greeny_door_wait = 0;
+    global.greeny_max_wait = 0;
+    enforce_left_door_exclusive(ANIMATRONIC.GREENY);
 }
 
 // L - Log current state

@@ -1,4 +1,1 @@
-with (oC_CamScreen) {
-action_sprite_set(sR_MatthewDimension_No, 0, 1);
-}
-action_create_object(oC_CameraFlash, 1280, 0);
+switch_camera(CAM.CAM7_MATTHEW_DIM);
