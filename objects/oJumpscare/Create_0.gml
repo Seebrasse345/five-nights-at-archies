@@ -8,6 +8,8 @@ var keep_office_ambience = false;
 if (global.jumpscare_animatronic == ANIMATRONIC.SWIFTY) {
     jumpscare_video = "swiftyjumpscare.mp4";
     keep_office_ambience = true;
+} else if (global.jumpscare_animatronic == ANIMATRONIC.GREENY) {
+    jumpscare_video = "Greenyjumpscare.mp4";
 }
 
 // Stop any other audio FIRST (video has its own audio)
